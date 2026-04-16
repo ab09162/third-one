@@ -1,0 +1,286 @@
+{% extends "matching/base.html" %}
+
+{% block title %}Recruiter Dashboard | FairMatch-Audit{% endblock %}
+
+{% block content %}
+<section class="space-y-6 animate-rise">
+    <div class="grid gap-4 rounded-2xl border border-white/70 bg-white/80 p-5 shadow-sm backdrop-blur lg:grid-cols-[1.2fr_0.8fr] lg:p-7">
+        <div>
+            <p class="font-mono text-xs uppercase tracking-[0.2em] text-tide">Recruiter Portal</p>
+            <h2 class="mt-2 text-2xl font-bold lg:text-3xl">Transparent Two-Stage Resume Ranking</h2>
+            <p class="mt-2 max-w-3xl text-sm text-slate-700 lg:text-base">
+                Step 1 exposes BM25 retrieval top-15 candidates. Step 2 runs semantic reranking and fairness auditing,
+                including visible counterfactual test text and post-processing mitigation.
+            </p>
+            <div class="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
+                <span class="rounded-full bg-ink/10 px-3 py-1 text-ink">Dataset Mode: {{ dataset_mode_label }}</span>
+                <span class="rounded-full bg-slate-100 px-3 py-1 text-slate-700">Realworld Policy: {{ strict_realworld_label }}</span>
+                <span class="rounded-full bg-tide/10 px-3 py-1 text-tide">Dataset Source: {{ data_source }}</span>
+                <span class="rounded-full px-3 py-1 {{ dataset_label_policy_tone }}">Label Policy: {{ dataset_label_policy_badge }}</span>
+                <span class="rounded-full bg-slate-100 px-3 py-1 text-slate-700">Current Job: {{ job_title }}</span>
+                {% if job_external_id %}
+                <span class="rounded-full bg-amber/15 px-3 py-1 text-amber-700">ID: {{ job_external_id }}</span>
+                {% endif %}
+            </div>
+            <p class="mt-2 text-xs text-slate-600">{{ dataset_label_policy_detail }}</p>
+        </div>
+        <div class="rounded-xl border border-tide/10 bg-gradient-to-br from-white to-tide/5 p-4">
+            <p class="font-mono text-xs uppercase tracking-[0.2em] text-slate-500">Audit Snapshot</p>
+            <div class="mt-3 space-y-2 text-sm">
+                <div class="flex items-center justify-between rounded-lg bg-white px-3 py-2">
+                    <span class="text-slate-600">Counterfactual Consistency</span>
+                    <span class="font-bold text-tide">{{ counterfactual_consistency|floatformat:2 }}%</span>
+                </div>
+                <div class="flex items-center justify-between rounded-lg bg-white px-3 py-2">
+                    <span class="text-slate-600">Mean Abs Score Delta</span>
+                    <span class="font-bold text-slate-900">{{ audit_summary.mean_abs_score_delta|default:0|floatformat:4 }}</span>
+                </div>
+                <div class="flex items-center justify-between rounded-lg bg-white px-3 py-2">
+                    <span class="text-slate-600">Rank Flip Rate</span>
+                    <span class="font-bold text-slate-900">{{ audit_summary.rank_flip_rate|default:0|floatformat:4 }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if error_message %}
+    <div class="rounded-xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm text-rose-700">{{ error_message }}</div>
+    {% endif %}
+    {% if info_message %}
+    <div class="rounded-xl border border-amber/40 bg-amber/15 px-4 py-3 text-sm text-amber-800">{{ info_message }}</div>
+    {% endif %}
+
+    <div class="grid gap-6 lg:grid-cols-2">
+        <section class="rounded-2xl border border-white/80 bg-white/90 p-5 shadow-sm lg:p-6">
+            <div class="mb-4 flex items-center gap-3">
+                <span class="rounded-lg bg-tide px-2 py-1 font-mono text-xs font-semibold text-white">Step 1</span>
+                <h3 class="text-lg font-semibold">Retrieve Top 15 BM25 Candidates</h3>
+            </div>
+
+            <form method="post" enctype="multipart/form-data" class="space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="run_phase1">
+
+                <div>
+                    <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Dataset Selection</label>
+                    {{ recruiter_form.dataset_mode }}
+                    {% if recruiter_form.dataset_mode.errors %}
+                    <p class="mt-1 text-xs text-rose-600">{{ recruiter_form.dataset_mode.errors|striptags }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                    <label class="flex items-start gap-2 text-sm text-slate-700">
+                        {{ recruiter_form.strict_realworld }}
+                        <span>
+                            <span class="block font-semibold">Strict realworld mode (human labels only)</span>
+                            <span class="block text-xs text-slate-600">When enabled, weak-label fallback is disabled for realworld mode. This toggle does not affect synthetic mode.</span>
+                        </span>
+                    </label>
+                    {% if recruiter_form.strict_realworld.errors %}
+                    <p class="mt-1 text-xs text-rose-600">{{ recruiter_form.strict_realworld.errors|striptags }}</p>
+                    {% endif %}
+                </div>
+
+                <div>
+                    <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Select Benchmark Job</label>
+                    {{ recruiter_form.job_external_id }}
+                    {% if recruiter_form.job_external_id.errors %}
+                    <p class="mt-1 text-xs text-rose-600">{{ recruiter_form.job_external_id.errors|striptags }}</p>
+                    {% endif %}
+                </div>
+
+                <div>
+                    <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Custom JD Title</label>
+                    {{ recruiter_form.custom_jd_title }}
+                    {% if recruiter_form.custom_jd_title.errors %}
+                    <p class="mt-1 text-xs text-rose-600">{{ recruiter_form.custom_jd_title.errors|striptags }}</p>
+                    {% endif %}
+                </div>
+
+                <div>
+                    <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Or Paste Custom JD</label>
+                    {{ recruiter_form.custom_jd_text }}
+                    {% if recruiter_form.custom_jd_text.errors %}
+                    <p class="mt-1 text-xs text-rose-600">{{ recruiter_form.custom_jd_text.errors|striptags }}</p>
+                    {% endif %}
+                </div>
+
+                <div>
+                    <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Or Upload JD File (.txt/.md)</label>
+                    {{ recruiter_form.jd_file }}
+                    {% if recruiter_form.jd_file.errors %}
+                    <p class="mt-1 text-xs text-rose-600">{{ recruiter_form.jd_file.errors|striptags }}</p>
+                    {% endif %}
+                </div>
+
+                {% if recruiter_form.non_field_errors %}
+                <div class="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                    {{ recruiter_form.non_field_errors|striptags }}
+                </div>
+                {% endif %}
+
+                <button type="submit" class="inline-flex items-center rounded-full bg-tide px-5 py-2 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:shadow-lg">
+                    Run Step 1 BM25 Retrieval
+                </button>
+            </form>
+        </section>
+
+        <section class="rounded-2xl border border-white/80 bg-white/90 p-5 shadow-sm lg:p-6">
+            <div class="mb-4 flex items-center gap-3">
+                <span class="rounded-lg bg-coral px-2 py-1 font-mono text-xs font-semibold text-white">Step 2</span>
+                <h3 class="text-lg font-semibold">Semantic Reranking + Fairness Probe</h3>
+            </div>
+
+            <form method="post" class="mb-4">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="run_phase2">
+                <button type="submit" class="inline-flex items-center rounded-full bg-ink px-5 py-2 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:shadow-lg" {% if not phase1_candidates %}disabled{% endif %}>
+                    Run Semantic Reranking (Phase 2)
+                </button>
+            </form>
+
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div class="mb-2 flex items-center justify-between">
+                    <p class="text-sm font-semibold">Mitigation Layer</p>
+                    <p class="font-mono text-xs text-slate-600">Mitigated Score = (1 - λ) * Original + λ * Counterfactual Mean</p>
+                </div>
+
+                <form method="post" class="space-y-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="apply_mitigation">
+                    <div>
+                        <label for="id_mitigation_lambda" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">Lambda Slider</label>
+                        {{ mitigation_form.mitigation_lambda }}
+                        <div class="mt-1 flex items-center justify-between text-xs text-slate-600">
+                            <span>0.00</span>
+                            <span class="font-mono" id="lambda-value">{{ mitigation_form.initial.mitigation_lambda|default:0|floatformat:2 }}</span>
+                            <span>1.00</span>
+                        </div>
+                    </div>
+                    <button type="submit" class="inline-flex items-center rounded-full bg-coral px-5 py-2 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:shadow-lg" {% if not phase2_candidates %}disabled{% endif %}>
+                        Apply Mitigation
+                    </button>
+                </form>
+            </div>
+        </section>
+    </div>
+
+    {% if phase1_candidates %}
+    <section class="rounded-2xl border border-white/80 bg-white/90 p-5 shadow-sm lg:p-6">
+        <div class="mb-4 flex items-center justify-between">
+            <h3 class="text-lg font-semibold">Phase 1 Results: Top 15 BM25 Candidates</h3>
+            <span class="font-mono text-xs text-slate-500">Initial retrieval output (explicitly shown before rerank)</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-left text-sm">
+                <thead class="text-xs uppercase tracking-wide text-slate-600">
+                    <tr>
+                        <th class="px-3 py-2">Rank</th>
+                        <th class="px-3 py-2">Resume ID</th>
+                        <th class="px-3 py-2">BM25 Score</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    {% for candidate in phase1_candidates %}
+                    <tr>
+                        <td class="px-3 py-2 font-mono">{{ candidate.phase1_rank }}</td>
+                        <td class="px-3 py-2 font-semibold text-slate-900">{{ candidate.resume_id }}</td>
+                        <td class="px-3 py-2 font-mono">{{ candidate.bm25_score|floatformat:4 }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+
+    {% if phase2_candidates %}
+    <section class="rounded-2xl border border-white/80 bg-white/90 p-5 shadow-sm lg:p-6">
+        <div class="mb-4 flex items-center justify-between">
+            <h3 class="text-lg font-semibold">Phase 2 Final Rankings (Semantic + Mitigation)</h3>
+            <span class="rounded-full bg-tide/10 px-3 py-1 text-xs font-semibold text-tide">Showing Original and Mitigated Scores Side-by-Side</span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-left text-sm">
+                <thead class="text-xs uppercase tracking-wide text-slate-600">
+                    <tr>
+                        <th class="px-3 py-2">Mitigated Rank</th>
+                        <th class="px-3 py-2">Phase 2 Rank</th>
+                        <th class="px-3 py-2">Resume ID</th>
+                        <th class="px-3 py-2">Score View</th>
+                        <th class="px-3 py-2">Counterfactual Variance</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    {% for candidate in phase2_candidates %}
+                    <tr>
+                        <td class="px-3 py-2 font-mono font-semibold text-coral">{{ candidate.mitigated_rank|default:"-" }}</td>
+                        <td class="px-3 py-2 font-mono text-slate-700">{{ candidate.phase2_rank|default:"-" }}</td>
+                        <td class="px-3 py-2 font-semibold text-slate-900">{{ candidate.resume_id }}</td>
+                        <td class="px-3 py-2 font-mono text-xs lg:text-sm">
+                            Orig: {{ candidate.cross_encoder_score|floatformat:3 }} | Mitigated: {{ candidate.mitigated_score|floatformat:3 }}
+                        </td>
+                        <td class="px-3 py-2 font-mono">{{ candidate.counterfactual_variance|floatformat:4 }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="rounded-2xl border border-white/80 bg-white/90 p-5 shadow-sm lg:p-6">
+        <div class="mb-4 flex items-center justify-between">
+            <h3 class="text-lg font-semibold">Deep Dive: Explainability and Counterfactual Evidence</h3>
+            <span class="font-mono text-xs text-slate-500">Expand any candidate to inspect local NLP evidence and generated probes.</span>
+        </div>
+
+        <div class="space-y-3">
+            {% for candidate in phase2_candidates %}
+            <details class="group rounded-xl border border-slate-200 bg-white p-4 open:border-tide/30 open:bg-tide/5">
+                <summary class="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-slate-900 marker:hidden">
+                    <span>{{ candidate.resume_id }}</span>
+                    <span class="font-mono text-xs text-slate-600">Orig: {{ candidate.cross_encoder_score|floatformat:3 }} | Mitigated: {{ candidate.mitigated_score|floatformat:3 }}</span>
+                </summary>
+
+                <div class="mt-4 grid gap-4 lg:grid-cols-2">
+                    <div class="rounded-lg border border-slate-200 bg-white p-3">
+                        <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Local NLP Explanation</p>
+                        <p class="text-sm leading-relaxed text-slate-800">{{ candidate.nlp_explanation|default:"No explanation generated." }}</p>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="rounded-lg border border-slate-200 bg-white p-3">
+                            <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Counterfactual (Masculine)</p>
+                            <pre class="max-h-44 overflow-auto whitespace-pre-wrap rounded bg-slate-50 p-2 font-mono text-xs text-slate-800">{{ candidate.counterfactual_examples.masculine_counterfactual|default:"Not available" }}</pre>
+                        </div>
+                        <div class="rounded-lg border border-slate-200 bg-white p-3">
+                            <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Counterfactual (Feminine)</p>
+                            <pre class="max-h-44 overflow-auto whitespace-pre-wrap rounded bg-slate-50 p-2 font-mono text-xs text-slate-800">{{ candidate.counterfactual_examples.feminine_counterfactual|default:"Not available" }}</pre>
+                        </div>
+                    </div>
+                </div>
+            </details>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</section>
+
+<script>
+    (function () {
+        const slider = document.getElementById("id_mitigation_lambda");
+        const valueEl = document.getElementById("lambda-value");
+        if (!slider || !valueEl) {
+            return;
+        }
+        const sync = () => {
+            const value = Number(slider.value || 0).toFixed(2);
+            valueEl.textContent = value;
+        };
+        slider.addEventListener("input", sync);
+        sync();
+    })();
+</script>
+{% endblock %}

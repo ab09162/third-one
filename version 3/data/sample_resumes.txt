@@ -1,0 +1,77 @@
+==============================
+Sample Resume 1 - Software Engineer
+==============================
+Alex Rehman
+Email: alex.rehman@example.com
+Location: Karachi, Pakistan
+
+Professional Summary:
+Backend software engineer with 5 years of experience building Django and FastAPI services.
+Built event-driven features for fintech products serving 2M+ users.
+
+Experience:
+- Software Engineer, PayFlow (2021-2025)
+  Designed REST APIs, optimized PostgreSQL queries, and deployed services on AWS ECS.
+  Reduced average API latency by 38 percent through query tuning and Redis caching.
+
+Projects:
+- Subscription Billing Platform using Django, Celery, PostgreSQL, Redis, Docker.
+- Fraud Signal Classifier using Python, scikit-learn, and MLflow.
+
+Skills:
+Python, Django, FastAPI, PostgreSQL, Redis, Docker, AWS, Celery, GitHub Actions
+
+Education:
+BS Computer Science, Habib University
+
+==============================
+Sample Resume 2 - Data Scientist
+==============================
+Javaria Rizwan
+Email: javaria.rizwan@example.com
+Location: Lahore, Pakistan
+
+Professional Summary:
+Data scientist with 4 years of experience in NLP and recommendation systems.
+Specialized in model evaluation, feature engineering, and explainable AI workflows.
+
+Experience:
+- Data Scientist, BazaarLabs (2022-2025)
+  Built ranking models for product search and improved NDCG by 11 percent.
+  Designed monitoring for model drift and fairness metrics in production.
+
+Projects:
+- Resume-to-Job Matching using Sentence Transformers and BM25.
+- Churn Prediction Pipeline with XGBoost and SHAP explainability.
+
+Skills:
+Python, pandas, numpy, scikit-learn, PyTorch, NLP, Sentence Transformers, MLflow, SQL
+
+Education:
+BS Data Science, Habib University
+
+==============================
+Sample Resume 3 - ML Engineer
+==============================
+Hassan Raza
+Email: hassan.raza@example.com
+Location: Islamabad, Pakistan
+
+Professional Summary:
+Machine learning engineer with 6 years of experience serving NLP and CV models at scale.
+Hands-on with MLOps, model deployment, Kubernetes, and observability.
+
+Experience:
+- ML Engineer, VisionStack (2020-2025)
+  Deployed transformer models with FastAPI and TorchServe.
+  Built CI/CD pipelines and reduced model release time from 4 days to 6 hours.
+
+Projects:
+- Document Understanding Service using LayoutLM and OCR.
+- Candidate Ranking API with cross-encoder reranking and fairness probes.
+
+Skills:
+Python, PyTorch, TensorFlow, Kubernetes, Docker, FastAPI, Airflow, Prometheus, Grafana
+
+Education:
+BS Software Engineering, NUST
