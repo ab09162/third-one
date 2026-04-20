@@ -1,7 +1,7 @@
 # FairMatch-Audit
 
 **Authors:** Ameer Hamza Baloch, Javaria Rizwan (Habib University)  
-**Program Context:** High-stakes CS capstone with Responsible AI and empirical evaluation focus.
+**Program Context:** GenAI capstone with Responsible AI and empirical evaluation focus.
 
 ## 1-Line Description
 FairMatch-Audit is an auditable, two-stage AI hiring pipeline with fairness probing, mitigation controls, and a reverse marketplace where candidates can inspect employer-level audit behavior.
